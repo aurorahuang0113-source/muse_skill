@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>亚马逊广告分析器工作台 · Amazon Ads Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .tab-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .tab-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-lg shadow">A</div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight">亚马逊广告分析器工作台 <span class="text-xs font-normal text-amber-400 ml-1">Amazon Ads Analyzer</span></h1>
+          <p class="text-xs text-slate-400">双轨 ACOS · 光环白名单防误杀 · 阻尼调价 · 广告位 Bid+ 建议</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="btnDemoRun" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition cursor-pointer">
+          ⚡ 加载示例数据并分析
+        </button>
+        <button id="btnRun" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold shadow-sm transition cursor-pointer">
+          ▶ 运行分析
+        </button>
+        <button id="btnExport" disabled class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-white text-xs font-semibold shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
+          ⬇ 导出 7-Sheet Excel
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="max-w-[1600px] w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5">
+
+    <!-- Left Sidebar: Inputs & Config -->
+    <aside class="lg:col-span-4 xl:col-span-3 space-y-4">
+
+      <!-- Card 1: CSV Upload -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">1. 输入报表 (CSV)</h2>
+          <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="useDemoToggle" class="rounded border-slate-300 text-amber-500 focus:ring-amber-500" />
+            <span>使用示例数据</span>
+          </label>
+        </div>
+
+        <div id="fileInputsBox" class="space-y-2.5 text-xs">
+          <div class="p-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70">
+            <div class="font-medium text-slate-700 mb-1">主表：`自定义模板.csv`</div>
+            <input type="file" id="fileTemplate" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300" />
+          </div>
+          <div class="p-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70">
+            <div class="font-medium text-slate-700 mb-1">广告位表：`Placement_*.csv`</div>
+            <input type="file" id="filePlacement" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300" />
+          </div>
+          <div class="p-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70">
+            <div class="font-medium text-slate-700 mb-1">转化商品表：`Converted_product_*.csv`</div>
+            <input type="file" id="fileConverted" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: AnalyzerConfig -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">2. 策略参数 (`AnalyzerConfig`)</h2>
+          <div class="flex gap-1.5">
+            <button id="btnResetCfg" class="text-[11px] px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer">重置</button>
+            <button id="btnDownloadCfg" class="text-[11px] px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer">导出JSON</button>
+          </div>
+        </div>
+
+        <!-- Config Accordion Groups -->
+        <div class="space-y-2 text-xs">
+          <details open class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">站点与目标 ACOS</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block">
+                <span class="text-slate-500">站点 (marketplace)</span>
+                <input type="text" data-cfg="marketplace" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" />
+              </label>
+              <label class="block">
+                <span class="text-slate-500">币种 (currency)</span>
+                <input type="text" data-cfg="currency" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" />
+              </label>
+              <label class="block">
+                <span class="text-slate-500">基准目标 ACOS</span>
+                <input type="number" step="0.01" data-cfg="base_target_acos" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" />
+              </label>
+              <label class="flex items-center gap-1.5 pt-4">
+                <input type="checkbox" data-cfg="enable_dynamic_acos_by_aov" class="rounded border-slate-300 text-amber-500" />
+                <span class="text-slate-700">按客单价动态ACOS</span>
+              </label>
+              <label class="block">
+                <span class="text-slate-500">动态下限 (min)</span>
+                <input type="number" step="0.01" data-cfg="dynamic_acos_min" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" />
+              </label>
+              <label class="block">
+                <span class="text-slate-500">动态上限 (max)</span>
+                <input type="number" step="0.01" data-cfg="dynamic_acos_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" />
+              </label>
+              <label class="col-span-2 block">
+                <span class="text-slate-500">ASIN 覆盖 (JSON)</span>
+                <input type="text" id="asinOverridesInput" placeholder='{"B0FRG1ZHPT": 0.22}' class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" />
+              </label>
+            </div>
+          </details>
+
+          <details class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">调价与阻尼</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block"><span class="text-slate-500">竞价阻尼 α</span><input type="number" step="0.05" data-cfg="damping_alpha" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">广告位阻尼 β</span><input type="number" step="0.05" data-cfg="placement_beta" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">单次倍率下限</span><input type="number" step="0.05" data-cfg="bid_clamp_min" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">单次倍率上限</span><input type="number" step="0.05" data-cfg="bid_clamp_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">出价地板</span><input type="number" step="0.01" data-cfg="bid_floor" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">出价天花板</span><input type="number" step="0.1" data-cfg="bid_ceiling" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">零单基础衰减</span><input type="number" step="0.01" data-cfg="zero_order_decay_base" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">零单最大衰减</span><input type="number" step="0.01" data-cfg="zero_order_decay_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="col-span-2 block"><span class="text-slate-500">零单参考花费 (Spend_ref)</span><input type="number" step="1" data-cfg="zero_order_spend_ref" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+            </div>
+          </details>
+
+          <details class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">精准否定 &amp; 词组否定</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block"><span class="text-slate-500">精准否最小花费</span><input type="number" step="0.5" data-cfg="neg_exact_min_spend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">精准否最小点击</span><input type="number" step="1" data-cfg="neg_exact_min_clicks" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="col-span-2 block">
+                <span class="text-slate-500">精准否逻辑</span>
+                <select data-cfg="neg_exact_logic" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1">
+                  <option value="OR">OR (满足花费或点击其一)</option>
+                  <option value="AND">AND (同时满足花费和点击)</option>
+                </select>
+              </label>
+              <label class="block"><span class="text-slate-500">词组否最小花费</span><input type="number" step="0.5" data-cfg="neg_phrase_min_spend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">词组否最小点击</span><input type="number" step="1" data-cfg="neg_phrase_min_clicks" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="col-span-2 flex items-center gap-1.5 pt-1">
+                <input type="checkbox" data-cfg="neg_phrase_protect_halo_or_prom" class="rounded border-slate-300 text-amber-500" />
+                <span class="text-slate-700">全表有本品或光环成交时自动保护</span>
+              </label>
+            </div>
+          </details>
+
+          <details class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">精准投放机会 &amp; 广告位 Bid+</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block"><span class="text-slate-500">收割最小本品单</span><input type="number" step="1" data-cfg="harvest_min_prom_orders" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block">
+                <span class="text-slate-500">起投价模式</span>
+                <select data-cfg="harvest_start_bid_mode" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1">
+                  <option value="max_cpc_ratio">max_cpc_ratio</option>
+                  <option value="avg_bid">avg_bid</option>
+                  <option value="fixed">fixed</option>
+                </select>
+              </label>
+              <label class="col-span-2 flex items-center gap-1.5">
+                <input type="checkbox" data-cfg="harvest_require_not_existing_exact" class="rounded border-slate-300 text-amber-500" />
+                <span class="text-slate-700">自动过滤已有同 ASIN 精准词</span>
+              </label>
+              <label class="block"><span class="text-slate-500">广告位最小点击</span><input type="number" step="1" data-cfg="placement_min_clicks" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">广告位最小花费</span><input type="number" step="0.5" data-cfg="placement_min_spend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">Bid+ 最大倍率</span><input type="number" step="0.1" data-cfg="placement_bid_plus_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">零单超量阈值</span><input type="number" step="1" data-cfg="placement_zero_order_overspend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+            </div>
+          </details>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Content: KPIs + 7-Sheet Workbench -->
+    <main class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 min-w-0">
+
+      <!-- Error / Status Banner -->
+      <div id="statusBanner" class="hidden rounded-xl px-4 py-3 text-xs font-medium border"></div>
+
+      <!-- KPI Overview -->
+      <section id="kpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">总花费 (Spend)</div>
+          <div id="kpiSpend" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiClicks" class="text-[11px] text-slate-400 mt-1">点击: -- · 展示: --</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">本品销售额 &amp; 本品 ACOS</div>
+          <div id="kpiPromSales" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiPromAcos" class="text-[11px] text-emerald-600 font-medium mt-1">本品 ACOS: --</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">总销售额 (含光环) &amp; 总 ACOS</div>
+          <div id="kpiTotalSales" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiTotalAcos" class="text-[11px] text-blue-600 font-medium mt-1">总 ACOS: --</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">转化订单 (本品 + 光环)</div>
+          <div id="kpiOrders" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiHaloSplit" class="text-[11px] text-slate-400 mt-1">本品: -- · 光环: --</div>
+        </div>
+      </section>
+
+      <!-- 7-Sheet Table Viewer -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col flex-1 min-h-[520px] overflow-hidden">
+        <!-- Sheet Tabs & Search -->
+        <div class="border-b border-slate-200 px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+          <div id="sheetTabs" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-2">
+            <input id="tableSearch" type="text" placeholder="搜索词 / 活动 / ASIN..." class="text-xs rounded-lg border border-slate-300 px-3 py-1.5 w-52 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <span id="rowCountBadge" class="text-[11px] text-slate-500 mono">0 行</span>
+          </div>
+        </div>
+
+        <!-- Table Container -->
+        <div id="tableWrapper" class="flex-1 overflow-auto tab-scroll">
+          <div class="h-full flex flex-col items-center justify-center text-slate-400 p-12 text-center">
+            <div class="text-3xl mb-2">📊</div>
+            <div class="text-sm font-medium text-slate-600">上传 3 份亚马逊广告报表或点击右上角「加载示例数据并分析」</div>
+            <div class="text-xs mt-1">支持 `0_参数配置` 至 `6_广告位BidPlus建议` 全量实时预览与 Excel 导出</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SHEET_ORDER = [
+      "0_参数配置",
+      "1_精准否定",
+      "2_词组否定复核",
+      "3_精准投放机会",
+      "4_竞价调整建议",
+      "5_广告位汇总",
+      "6_广告位BidPlus建议",
+    ];
+
+    let defaultConfig = {};
+    let currentResult = null;
+    let activeSheet = "1_精准否定";
+
+    async function loadDefaultConfig() {
+      const res = await fetch("/api/config/default");
+      defaultConfig = await res.json();
+      applyConfigToUI(defaultConfig);
+    }
+
+    function applyConfigToUI(cfg) {
+      document.querySelectorAll("[data-cfg]").forEach((el) => {
+        const key = el.dataset.cfg;
+        if (!(key in cfg)) return;
+        if (el.type === "checkbox") {
+          el.checked = Boolean(cfg[key]);
+        } else {
+          el.value = cfg[key];
+        }
+      });
+      document.getElementById("asinOverridesInput").value = JSON.stringify(cfg.asin_target_acos_overrides || {});
+    }
+
+    function readConfigFromUI() {
+      const cfg = { ...defaultConfig };
+      document.querySelectorAll("[data-cfg]").forEach((el) => {
+        const key = el.dataset.cfg;
+        if (el.type === "checkbox") {
+          cfg[key] = el.checked;
+        } else if (el.type === "number") {
+          cfg[key] = parseFloat(el.value);
+        } else {
+          cfg[key] = el.value.trim();
+        }
+      });
+      const rawOverrides = document.getElementById("asinOverridesInput").value.trim();
+      try {
+        cfg.asin_target_acos_overrides = rawOverrides ? JSON.parse(rawOverrides) : {};
+      } catch {
+        throw new Error("ASIN 覆盖 JSON 格式不正确，请检查语法。");
+      }
+      return cfg;
+    }
+
+    function showBanner(msg, type = "info") {
+      const el = document.getElementById("statusBanner");
+      el.classList.remove("hidden", "bg-red-50", "text-red-700", "border-red-200", "bg-emerald-50", "text-emerald-700", "border-emerald-200", "bg-amber-50", "text-amber-700", "border-amber-200");
+      if (type === "error") {
+        el.classList.add("bg-red-50", "text-red-700", "border-red-200");
+      } else if (type === "success") {
+        el.classList.add("bg-emerald-50", "text-emerald-700", "border-emerald-200");
+      } else {
+        el.classList.add("bg-amber-50", "text-amber-700", "border-amber-200");
+      }
+      el.textContent = msg;
+    }
+
+    function buildFormData(forceDemo = false) {
+      const fd = new FormData();
+      const useDemo = forceDemo || document.getElementById("useDemoToggle").checked;
+      fd.append("use_demo", String(useDemo));
+      fd.append("config_json", JSON.stringify(readConfigFromUI()));
+      if (!useDemo) {
+        const f1 = document.getElementById("fileTemplate").files[0];
+        const f2 = document.getElementById("filePlacement").files[0];
+        const f3 = document.getElementById("fileConverted").files[0];
+        if (!f1 || !f2 || !f3) {
+          throw new Error("请先上传全部 3 个 CSV 报表，或勾选「使用示例数据」。");
+        }
+        fd.append("template_file", f1);
+        fd.append("placement_file", f2);
+        fd.append("converted_file", f3);
+      }
+      return fd;
+    }
+
+    async function runAnalysis(forceDemo = false) {
+      if (forceDemo) {
+        document.getElementById("useDemoToggle").checked = true;
+      }
+      try {
+        showBanner("正在执行双轨 ACOS 与阻尼调价分析...", "info");
+        const fd = buildFormData(forceDemo);
+        const res = await fetch("/api/analyze", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "分析失败");
+        }
+        currentResult = data;
+        renderKPIs(data.summary);
+        renderTabs();
+        renderTable();
+        document.getElementById("btnExport").disabled = false;
+        showBanner(`分析完成（站点: ${data.summary.marketplace} / ${data.summary.currency}），可切换下方 7 个 Sheet 预览或导出 Excel。`, "success");
+      } catch (err) {
+        showBanner(err.message, "error");
+      }
+    }
+
+    async function exportExcel() {
+      try {
+        const fd = buildFormData(false);
+        const res = await fetch("/api/export", { method: "POST", body: fd });
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.detail || "导出失败");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Amazon_Ads_Analyzer_${currentResult?.summary?.marketplace || "EXPORT"}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showBanner(err.message, "error");
+      }
+    }
+
+    function fmtPct(v) {
+      if (v === null || v === undefined || v === "N/A") return "N/A";
+      return (Number(v) * 100).toFixed(2) + "%";
+    }
+
+    function renderKPIs(s) {
+      document.getElementById("kpiSpend").textContent = `${s.currency} ${s.spend.toFixed(2)}`;
+      document.getElementById("kpiClicks").textContent = `点击: ${s.clicks.toLocaleString()} · 展示: ${s.impressions.toLocaleString()}`;
+      document.getElementById("kpiPromSales").textContent = `${s.currency} ${s.prom_sales.toFixed(2)}`;
+      document.getElementById("kpiPromAcos").textContent = `本品 ACOS: ${fmtPct(s.prom_acos)}`;
+      document.getElementById("kpiTotalSales").textContent = `${s.currency} ${s.total_sales.toFixed(2)}`;
+      document.getElementById("kpiTotalAcos").textContent = `总 ACOS: ${fmtPct(s.total_acos)}`;
+      document.getElementById("kpiOrders").textContent = `${s.prom_orders + s.halo_orders} 单`;
+      document.getElementById("kpiHaloSplit").textContent = `本品: ${s.prom_orders} · 光环: ${s.halo_orders}`;
+    }
+
+    function renderTabs() {
+      const container = document.getElementById("sheetTabs");
+      container.innerHTML = "";
+      SHEET_ORDER.forEach((name) => {
+        const rows = currentResult?.sheets?.[name] || [];
+        const btn = document.createElement("button");
+        const isActive = name === activeSheet;
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${
+          isActive
+            ? "bg-slate-900 text-white shadow-sm"
+            : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+        }`;
+        btn.innerHTML = `<span>${name}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? "bg-amber-500 text-slate-950 font-bold" : "bg-slate-100 text-slate-500"}">${rows.length}</span>`;
+        btn.onclick = () => {
+          activeSheet = name;
+          renderTabs();
+          renderTable();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function formatCell(key, val) {
+      if (val === null || val === undefined) return '<span class="text-slate-300">-</span>';
+      if (val === "N/A") return '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px] mono">N/A</span>';
+      if (key === "建议动作" || key === "复核结论") {
+        const str = String(val);
+        if (str.includes("否定") || str.includes("词组否")) {
+          return `<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-[11px] font-medium">${str}</span>`;
+        }
+        return `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium">${str}</span>`;
+      }
+      if (key === "halo_protect_flag" || key === "has_existing_exact") {
+        return val
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-medium">TRUE</span>'
+          : '<span class="text-slate-400 text-[11px]">FALSE</span>';
+      }
+      if ((key.includes("ACOS") || key === "CTR") && typeof val === "number") {
+        return `<span class="mono">${(val * 100).toFixed(2)}%</span>`;
+      }
+      if ((key === "调价幅度%" || key === "suggested_bid_plus_delta_%") && typeof val === "number") {
+        const cls = val > 0 ? "text-emerald-600" : val < 0 ? "text-red-600" : "text-slate-500";
+        const sign = val > 0 ? "+" : "";
+        return `<span class="mono font-semibold ${cls}">${sign}${val}%</span>`;
+      }
+      return String(val);
+    }
+
+    function renderTable() {
+      const wrapper = document.getElementById("tableWrapper");
+      const query = document.getElementById("tableSearch").value.trim().toLowerCase();
+      const rows = (currentResult?.sheets?.[activeSheet] || []).filter((r) => {
+        if (!query) return true;
+        return Object.values(r).some((v) => String(v ?? "").toLowerCase().includes(query));
+      });
+      document.getElementById("rowCountBadge").textContent = `${rows.length} 行`;
+
+      if (!rows.length) {
+        wrapper.innerHTML = `<div class="h-full flex items-center justify-center text-slate-400 text-xs p-12">当前 Sheet 在当前阈值下无匹配记录</div>`;
+        return;
+      }
+
+      const cols = Object.keys(rows[0]);
+      let html = `<table class="min-w-full divide-y divide-slate-200 text-xs">
+        <thead class="bg-slate-100 sticky top-0 z-10">
+          <tr>${cols.map((c) => `<th class="px-3 py-2.5 text-left font-semibold text-slate-700 whitespace-nowrap">${c}</th>`).join("")}</tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">`;
+
+      rows.forEach((row) => {
+        html += `<tr class="hover:bg-amber-50/40 transition-colors">`;
+        cols.forEach((c) => {
+          html += `<td class="px-3 py-2 whitespace-nowrap text-slate-700">${formatCell(c, row[c])}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      wrapper.innerHTML = html;
+    }
+
+    document.getElementById("btnDemoRun").addEventListener("click", () => runAnalysis(true));
+    document.getElementById("btnRun").addEventListener("click", () => runAnalysis(false));
+    document.getElementById("btnExport").addEventListener("click", exportExcel);
+    document.getElementById("tableSearch").addEventListener("input", renderTable);
+    document.getElementById("btnResetCfg").addEventListener("click", () => {
+      applyConfigToUI(defaultConfig);
+      showBanner("已恢复默认参数配置。", "info");
+    });
+    document.getElementById("btnDownloadCfg").addEventListener("click", () => {
+      try {
+        const cfg = readConfigFromUI();
+        const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "analyzer_config.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showBanner(err.message, "error");
+      }
+    });
+
+    loadDefaultConfig();
+  </script>
+</body>
+</html>

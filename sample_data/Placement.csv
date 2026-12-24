@@ -1,0 +1,8 @@
+广告活动编号,广告活动名称,广告位分类,广告位名称,展示量,点击量,总成本,购买量,销售额,推广商品购买量,推广商品销售额,光环商品购买量,光环商品销售额,市场,货币
+="1001001",DE_SP_Auto_Main,Top of Search (first page),,2200,52,18.20,3,89.97,2,59.98,1,29.99,AMAZON_DE,EUR
+="1001001",DE_SP_Auto_Main,Product Pages,,1650,28,11.80,0,0.00,0,0.00,0,0.00,AMAZON_DE,EUR
+="1001001",DE_SP_Auto_Main,Rest of Search,,340,7,2.10,1,29.99,0,0.00,1,29.99,AMAZON_DE,EUR
+="1001002",DE_SP_Manual_Exact,Top of Search (first page),搜索结果顶部（首页）,3500,82,26.80,9,269.91,8,239.92,1,29.99,AMAZON_DE,EUR
+="1001002",DE_SP_Manual_Exact,Product Pages,商品页面,2000,37,12.10,2,59.98,2,59.98,0,0.00,AMAZON_DE,EUR
+="1002001",DE_SP_Charger_Broad,Top of Search (first page),,2600,45,15.50,4,159.96,3,119.97,1,39.99,AMAZON_DE,EUR
+="1002001",DE_SP_Charger_Broad,Product Pages,,1390,23,11.90,1,49.99,0,0.00,1,49.99,AMAZON_DE,EUR

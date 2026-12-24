@@ -1,0 +1,12 @@
+推广的商品编号,广告活动编号,广告活动名称,广告组名称,投放匹配类型-Targeting match type,搜索词,展示量,点击量,总成本,目标竞价,推广商品购买量,推广商品销售额,光环商品购买量,光环商品销售额,市场,货币
+="B0FRG1ZHPT",="1001001",DE_SP_Auto_Main,Auto_Group,BROAD,wireless earbuds bluetooth,1850,42,14.70,0.45,3,89.97,1,29.99,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001001",DE_SP_Auto_Main,Auto_Group,BROAD,cheap plastic headphones,920,24,11.50,0.50,0,0.00,0,0.00,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001001",DE_SP_Auto_Main,Auto_Group,PHRASE,running earphones sport,1420,21,10.80,0.55,0,0.00,2,59.98,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001002",DE_SP_Manual_Exact,Exact_Core,EXACT,wireless earbuds bluetooth,2400,55,16.50,0.52,5,149.95,0,0.00,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001002",DE_SP_Manual_Exact,Exact_Core,EXACT,bluetooth kopfhörer in ear,3100,64,22.40,0.48,6,179.94,1,29.99,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001003",DE_SP_Manual_Phrase,Phrase_Test,PHRASE,noise cancelling earbuds,1640,28,15.40,0.60,1,29.99,0,0.00,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001003",DE_SP_Manual_Phrase,Phrase_Test,PHRASE,free bluetooth adapter,680,19,9.50,0.50,0,0.00,0,0.00,AMAZON_DE,EUR
+="B09XYZ8888",="1002001",DE_SP_Charger_Broad,Broad_Group,BROAD,usb c fast charger 65w,2150,38,11.40,0.40,4,159.96,1,19.99,AMAZON_DE,EUR
+="B09XYZ8888",="1002001",DE_SP_Charger_Broad,Broad_Group,BROAD,iphone 6 cable old,740,16,8.80,0.55,0,0.00,0,0.00,AMAZON_DE,EUR
+="B09XYZ8888",="1002001",DE_SP_Charger_Broad,Broad_Group,BROAD,usb c hub docking,1100,14,7.20,0.52,0,0.00,1,49.99,AMAZON_DE,EUR
+="B0FRG1ZHPT",="9999001",UK_SP_Ignore_Test,Auto_UK,BROAD,wireless earbuds uk,500,12,6.00,0.50,1,25.00,0,0.00,AMAZON_UK,GBP
