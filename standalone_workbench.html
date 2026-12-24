@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>亚马逊广告分析器工作台（桌面单文件版）· Amazon Ads Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .tab-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .tab-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-lg shadow">A</div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight">亚马逊广告分析器工作台 <span class="text-xs font-normal text-amber-400 ml-1">桌面单文件版 · 无需安装 Python</span></h1>
+          <p class="text-xs text-slate-400">双轨 ACOS · 光环白名单防误杀 · 阻尼调价 · 广告位 Bid+ 建议</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="btnDemoRun" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition cursor-pointer">
+          ⚡ 加载示例数据并分析
+        </button>
+        <button id="btnRun" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold shadow-sm transition cursor-pointer">
+          ▶ 运行分析
+        </button>
+        <button id="btnExport" disabled class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-white text-xs font-semibold shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
+          ⬇ 导出 7-Sheet Excel
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="max-w-[1600px] w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5">
+
+    <!-- Left Sidebar -->
+    <aside class="lg:col-span-4 xl:col-span-3 space-y-4">
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">1. 输入报表 (CSV)</h2>
+          <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="useDemoToggle" class="rounded border-slate-300 text-amber-500 focus:ring-amber-500" />
+            <span>使用示例数据</span>
+          </label>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="p-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70">
+            <div class="font-medium text-slate-700 mb-1">主表：`自定义模板.csv`</div>
+            <input type="file" id="fileTemplate" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300" />
+          </div>
+          <div class="p-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70">
+            <div class="font-medium text-slate-700 mb-1">广告位表：`Placement_*.csv`</div>
+            <input type="file" id="filePlacement" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300" />
+          </div>
+          <div class="p-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70">
+            <div class="font-medium text-slate-700 mb-1">转化商品表：`Converted_product_*.csv`</div>
+            <input type="file" id="fileConverted" accept=".csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">2. 策略参数 (`AnalyzerConfig`)</h2>
+          <div class="flex gap-1.5">
+            <button id="btnResetCfg" class="text-[11px] px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer">重置</button>
+            <button id="btnDownloadCfg" class="text-[11px] px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer">导出JSON</button>
+          </div>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <details open class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">站点与目标 ACOS</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block"><span class="text-slate-500">站点 (marketplace)</span><input type="text" data-cfg="marketplace" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">币种 (currency)</span><input type="text" data-cfg="currency" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">基准目标 ACOS</span><input type="number" step="0.01" data-cfg="base_target_acos" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="flex items-center gap-1.5 pt-4"><input type="checkbox" data-cfg="enable_dynamic_acos_by_aov" class="rounded border-slate-300 text-amber-500" /><span class="text-slate-700">按客单价动态ACOS</span></label>
+              <label class="block"><span class="text-slate-500">动态下限 (min)</span><input type="number" step="0.01" data-cfg="dynamic_acos_min" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">动态上限 (max)</span><input type="number" step="0.01" data-cfg="dynamic_acos_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="col-span-2 block"><span class="text-slate-500">ASIN 覆盖 (JSON)</span><input type="text" id="asinOverridesInput" placeholder='{"B0FRG1ZHPT": 0.22}' class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+            </div>
+          </details>
+
+          <details class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">调价与阻尼</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block"><span class="text-slate-500">竞价阻尼 α</span><input type="number" step="0.05" data-cfg="damping_alpha" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">广告位阻尼 β</span><input type="number" step="0.05" data-cfg="placement_beta" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">单次倍率下限</span><input type="number" step="0.05" data-cfg="bid_clamp_min" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">单次倍率上限</span><input type="number" step="0.05" data-cfg="bid_clamp_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">出价地板</span><input type="number" step="0.01" data-cfg="bid_floor" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">出价天花板</span><input type="number" step="0.1" data-cfg="bid_ceiling" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">零单基础衰减</span><input type="number" step="0.01" data-cfg="zero_order_decay_base" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">零单最大衰减</span><input type="number" step="0.01" data-cfg="zero_order_decay_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="col-span-2 block"><span class="text-slate-500">零单参考花费 (Spend_ref)</span><input type="number" step="1" data-cfg="zero_order_spend_ref" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+            </div>
+          </details>
+
+          <details class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">精准否定 &amp; 词组否定</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block"><span class="text-slate-500">精准否最小花费</span><input type="number" step="0.5" data-cfg="neg_exact_min_spend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">精准否最小点击</span><input type="number" step="1" data-cfg="neg_exact_min_clicks" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="col-span-2 block"><span class="text-slate-500">精准否逻辑</span><select data-cfg="neg_exact_logic" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1"><option value="OR">OR (满足花费或点击其一)</option><option value="AND">AND (同时满足花费和点击)</option></select></label>
+              <label class="block"><span class="text-slate-500">词组否最小花费</span><input type="number" step="0.5" data-cfg="neg_phrase_min_spend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">词组否最小点击</span><input type="number" step="1" data-cfg="neg_phrase_min_clicks" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="col-span-2 flex items-center gap-1.5 pt-1"><input type="checkbox" data-cfg="neg_phrase_protect_halo_or_prom" class="rounded border-slate-300 text-amber-500" /><span class="text-slate-700">全表有本品或光环成交时自动保护</span></label>
+            </div>
+          </details>
+
+          <details class="border border-slate-200 rounded-lg p-2.5">
+            <summary class="font-semibold text-slate-800 cursor-pointer select-none">精准投放机会 &amp; 广告位 Bid+</summary>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <label class="block"><span class="text-slate-500">收割最小本品单</span><input type="number" step="1" data-cfg="harvest_min_prom_orders" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">起投价模式</span><select data-cfg="harvest_start_bid_mode" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1"><option value="max_cpc_ratio">max_cpc_ratio</option><option value="avg_bid">avg_bid</option><option value="fixed">fixed</option></select></label>
+              <label class="col-span-2 flex items-center gap-1.5"><input type="checkbox" data-cfg="harvest_require_not_existing_exact" class="rounded border-slate-300 text-amber-500" /><span class="text-slate-700">自动过滤已有同 ASIN 精准词</span></label>
+              <label class="block"><span class="text-slate-500">广告位最小点击</span><input type="number" step="1" data-cfg="placement_min_clicks" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">广告位最小花费</span><input type="number" step="0.5" data-cfg="placement_min_spend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">Bid+ 最大倍率</span><input type="number" step="0.1" data-cfg="placement_bid_plus_max" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+              <label class="block"><span class="text-slate-500">零单超量阈值</span><input type="number" step="1" data-cfg="placement_zero_order_overspend" class="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 mono" /></label>
+            </div>
+          </details>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4 min-w-0">
+      <div id="statusBanner" class="hidden rounded-xl px-4 py-3 text-xs font-medium border"></div>
+
+      <section id="kpiGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">总花费 (Spend)</div>
+          <div id="kpiSpend" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiClicks" class="text-[11px] text-slate-400 mt-1">点击: -- · 展示: --</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">本品销售额 &amp; 本品 ACOS</div>
+          <div id="kpiPromSales" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiPromAcos" class="text-[11px] text-emerald-600 font-medium mt-1">本品 ACOS: --</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">总销售额 (含光环) &amp; 总 ACOS</div>
+          <div id="kpiTotalSales" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiTotalAcos" class="text-[11px] text-blue-600 font-medium mt-1">总 ACOS: --</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">转化订单 (本品 + 光环)</div>
+          <div id="kpiOrders" class="text-xl font-bold text-slate-900 mt-1 mono">--</div>
+          <div id="kpiHaloSplit" class="text-[11px] text-slate-400 mt-1">本品: -- · 光环: --</div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col flex-1 min-h-[520px] overflow-hidden">
+        <div class="border-b border-slate-200 px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+          <div id="sheetTabs" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-2">
+            <input id="tableSearch" type="text" placeholder="搜索词 / 活动 / ASIN..." class="text-xs rounded-lg border border-slate-300 px-3 py-1.5 w-52 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <span id="rowCountBadge" class="text-[11px] text-slate-500 mono">0 行</span>
+          </div>
+        </div>
+
+        <div id="tableWrapper" class="flex-1 overflow-auto tab-scroll">
+          <div class="h-full flex flex-col items-center justify-center text-slate-400 p-12 text-center">
+            <div class="text-3xl mb-2">📊</div>
+            <div class="text-sm font-medium text-slate-600">上传 3 份亚马逊广告报表或点击右上角「加载示例数据并分析」</div>
+            <div class="text-xs mt-1">纯本地浏览器运行，数据不上传服务器 · 支持 7-Sheet 实时预览与 Excel 导出</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DEFAULT_CONFIG = {
+      marketplace: "AMAZON_DE",
+      currency: "EUR",
+      base_target_acos: 0.25,
+      asin_target_acos_overrides: { B0FRG1ZHPT: 0.22 },
+      enable_dynamic_acos_by_aov: true,
+      dynamic_acos_min: 0.20,
+      dynamic_acos_max: 0.30,
+      damping_alpha: 0.50,
+      placement_beta: 0.40,
+      bid_clamp_min: 0.75,
+      bid_clamp_max: 1.20,
+      bid_floor: 0.15,
+      bid_ceiling: 5.00,
+      zero_order_decay_base: 0.15,
+      zero_order_decay_max: 0.25,
+      zero_order_spend_ref: 10.0,
+      neg_exact_min_spend: 10.0,
+      neg_exact_min_clicks: 18,
+      neg_exact_logic: "OR",
+      neg_phrase_min_spend: 8.0,
+      neg_phrase_min_clicks: 0,
+      neg_phrase_protect_halo_or_prom: true,
+      harvest_min_prom_orders: 2,
+      harvest_require_not_existing_exact: false,
+      harvest_start_bid_mode: "max_cpc_ratio",
+      harvest_max_cpc_ratio: 0.85,
+      harvest_fixed_bid: 0.60,
+      placement_min_clicks: 5,
+      placement_min_spend: 3.0,
+      placement_bid_plus_max: 2.00,
+      placement_zero_order_overspend: 10.0
+    };
+
+    const DEMO_TEMPLATE_CSV = `推广的商品编号,广告活动编号,广告活动名称,广告组名称,投放匹配类型-Targeting match type,搜索词,展示量,点击量,总成本,目标竞价,推广商品购买量,推广商品销售额,光环商品购买量,光环商品销售额,市场,货币
+="B0FRG1ZHPT",="1001001",DE_SP_Auto_Main,Auto_Group,BROAD,wireless earbuds bluetooth,1850,42,14.70,0.45,3,89.97,1,29.99,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001001",DE_SP_Auto_Main,Auto_Group,BROAD,cheap plastic headphones,920,24,11.50,0.50,0,0.00,0,0.00,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001001",DE_SP_Auto_Main,Auto_Group,PHRASE,running earphones sport,1420,21,10.80,0.55,0,0.00,2,59.98,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001002",DE_SP_Manual_Exact,Exact_Core,EXACT,wireless earbuds bluetooth,2400,55,16.50,0.52,5,149.95,0,0.00,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001002",DE_SP_Manual_Exact,Exact_Core,EXACT,bluetooth kopfhörer in ear,3100,64,22.40,0.48,6,179.94,1,29.99,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001003",DE_SP_Manual_Phrase,Phrase_Test,PHRASE,noise cancelling earbuds,1640,28,15.40,0.60,1,29.99,0,0.00,AMAZON_DE,EUR
+="B0FRG1ZHPT",="1001003",DE_SP_Manual_Phrase,Phrase_Test,PHRASE,free bluetooth adapter,680,19,9.50,0.50,0,0.00,0,0.00,AMAZON_DE,EUR
+="B09XYZ8888",="1002001",DE_SP_Charger_Broad,Broad_Group,BROAD,usb c fast charger 65w,2150,38,11.40,0.40,4,159.96,1,19.99,AMAZON_DE,EUR
+="B09XYZ8888",="1002001",DE_SP_Charger_Broad,Broad_Group,BROAD,iphone 6 cable old,740,16,8.80,0.55,0,0.00,0,0.00,AMAZON_DE,EUR
+="B09XYZ8888",="1002001",DE_SP_Charger_Broad,Broad_Group,BROAD,usb c hub docking,1100,14,7.20,0.52,0,0.00,1,49.99,AMAZON_DE,EUR
+="B0FRG1ZHPT",="9999001",UK_SP_Ignore_Test,Auto_UK,BROAD,wireless earbuds uk,500,12,6.00,0.50,1,25.00,0,0.00,AMAZON_UK,GBP`;
+
+    const DEMO_PLACEMENT_CSV = `广告活动编号,广告活动名称,广告位分类,广告位名称,展示量,点击量,总成本,购买量,销售额,推广商品购买量,推广商品销售额,光环商品购买量,光环商品销售额,市场,货币
+="1001001",DE_SP_Auto_Main,Top of Search (first page),,2200,52,18.20,3,89.97,2,59.98,1,29.99,AMAZON_DE,EUR
+="1001001",DE_SP_Auto_Main,Product Pages,,1650,28,11.80,0,0.00,0,0.00,0,0.00,AMAZON_DE,EUR
+="1001001",DE_SP_Auto_Main,Rest of Search,,340,7,2.10,1,29.99,0,0.00,1,29.99,AMAZON_DE,EUR
+="1001002",DE_SP_Manual_Exact,Top of Search (first page),搜索结果顶部（首页）,3500,82,26.80,9,269.91,8,239.92,1,29.99,AMAZON_DE,EUR
+="1001002",DE_SP_Manual_Exact,Product Pages,商品页面,2000,37,12.10,2,59.98,2,59.98,0,0.00,AMAZON_DE,EUR
+="1002001",DE_SP_Charger_Broad,Top of Search (first page),,2600,45,15.50,4,159.96,3,119.97,1,39.99,AMAZON_DE,EUR
+="1002001",DE_SP_Charger_Broad,Product Pages,,1390,23,11.90,1,49.99,0,0.00,1,49.99,AMAZON_DE,EUR`;
+
+    const DEMO_CONVERTED_CSV = `转化的商品市场,广告活动编号,达成转化的商品的编号,购买量,销售额,购买量（光环）,销售额（光环）,货币
+AMAZON_DE,="1001001",="B0FRG1ZHPT",3,89.97,0,0.00,EUR
+AMAZON_DE,="1001001",="B0HALO1111",0,0.00,2,59.98,EUR
+AMAZON_DE,="1001002",="B0FRG1ZHPT",11,329.89,0,0.00,EUR
+AMAZON_DE,="1001002",="B0HALO2222",0,0.00,1,29.99,EUR
+AMAZON_DE,="1002001",="B09XYZ8888",4,159.96,0,0.00,EUR
+AMAZON_DE,="1002001",="B0HALO3333",0,0.00,2,89.98,EUR
+AMAZON_UK,="9999001",="B0FRG1ZHPT",1,25.00,0,0.00,GBP`;
+
+    const SHEET_ORDER = ["0_参数配置", "1_精准否定", "2_词组否定复核", "3_精准投放机会", "4_竞价调整建议", "5_广告位汇总", "6_广告位BidPlus建议"];
+    let currentResult = null;
+    let activeSheet = "1_精准否定";
+
+    function cleanId(val) {
+      if (val === null || val === undefined) return "";
+      let s = String(val).trim();
+      if (s.startsWith('="') && s.endsWith('"')) s = s.slice(2, -1);
+      else if (s.startsWith("='") && s.endsWith("'")) s = s.slice(2, -1);
+      s = s.replace(/^["']|["']$/g, "").trim();
+      return ["nan", "none", "null", "--"].includes(s.toLowerCase()) ? "" : s;
+    }
+
+    function parseNum(val) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+      if (val === null || val === undefined) return 0;
+      let s = String(val).trim();
+      if (!s || ["--", "-", "N/A", "n/a", "nan", "None"].includes(s)) return 0;
+      s = s.replace(/[€$£¥\sA-Za-z%]/g, "");
+      if (!s) return 0;
+      if (s.includes(",") && !s.includes(".")) {
+        const parts = s.split(",");
+        s = (parts.length === 2 && parts[1].length <= 2) ? s.replace(",", ".") : s.replace(/,/g, "");
+      } else {
+        s = s.replace(/,/g, "");
+      }
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    const clip = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const roundN = (v, d = 2) => Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+    const isExact = (m) => ["EXACT", "精准", "精准匹配", "EXACT_MATCH"].includes(String(m || "").trim().toUpperCase());
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cur = "", inQuotes = false;
+      const cleanText = text.replace(/^\uFEFF/, "");
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i], next = cleanText[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          row.push(cur); cur = "";
+        } else if ((ch === "\n" || ch === "\r") && !inQuotes) {
+          if (ch === "\r" && next === "\n") i++;
+          row.push(cur);
+          if (row.some(c => c.trim() !== "")) rows.push(row);
+          row = []; cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur !== "" || row.length > 0) {
+        row.push(cur);
+        if (row.some(c => c.trim() !== "")) rows.push(row);
+      }
+      if (!rows.length) return [];
+      const headers = rows[0].map(h => h.trim());
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => obj[h] = (r[idx] ?? "").trim());
+        return obj;
+      });
+    }
+
+    function pickField(row, cands) {
+      for (const c of cands) if (c in row) return row[c];
+      const lower = {};
+      Object.keys(row).forEach(k => lower[k.toLowerCase()] = row[k]);
+      for (const c of cands) if (c.toLowerCase() in lower) return lower[c.toLowerCase()];
+      return undefined;
+    }
+
+    function hasAnyCol(rows, cands) {
+      if (!rows.length) return false;
+      const keys = Object.keys(rows[0]).map(k => k.toLowerCase());
+      return cands.some(c => keys.includes(c.toLowerCase()));
+    }
+
+    function filterMktCur(rows, cfg) {
+      const mktCands = ["转化的商品市场", "市场", "站点", "Marketplace", "Country", "marketplace"];
+      const curCands = ["货币", "币种", "Currency", "currency"];
+      let out = rows;
+      if (hasAnyCol(out, mktCands) && cfg.marketplace) {
+        out = out.filter(r => String(pickField(r, mktCands) || "").trim().toUpperCase() === cfg.marketplace.toUpperCase());
+      }
+      if (hasAnyCol(out, curCands) && cfg.currency) {
+        out = out.filter(r => String(pickField(r, curCands) || "").trim().toUpperCase() === cfg.currency.toUpperCase());
+      }
+      return out;
+    }
+
+    function runAnalyzer(tplText, plcText, cvtText, cfg) {
+      const tplRaw = filterMktCur(parseCSV(tplText), cfg);
+      const plcRaw = filterMktCur(parseCSV(plcText), cfg);
+      const cvtRaw = filterMktCur(parseCSV(cvtText), cfg);
+
+      // 1. Converted products: AOV + Campaign Halo ASINs
+      const asinStats = {};
+      const campHalo = {};
+      cvtRaw.forEach(r => {
+        const asin = cleanId(pickField(r, ["达成转化的商品的编号", "转化ASIN", "Converted ASIN", "ASIN"]));
+        const camp = cleanId(pickField(r, ["广告活动编号", "Campaign Id", "campaign_id"]));
+        const po = parseNum(pickField(r, ["购买量", "推广购买量", "Purchases", "Orders"]));
+        const ps = parseNum(pickField(r, ["销售额", "推广销售额", "Sales"]));
+        const ho = parseNum(pickField(r, ["购买量（光环）", "光环购买量", "Halo Purchases"]));
+        const hs = parseNum(pickField(r, ["销售额（光环）", "光环销售额", "Halo Sales"]));
+        if (asin) {
+          if (!asinStats[asin]) asinStats[asin] = { po: 0, ps: 0, ho: 0, hs: 0 };
+          asinStats[asin].po += po; asinStats[asin].ps += ps;
+          asinStats[asin].ho += ho; asinStats[asin].hs += hs;
+        }
+        if (camp && asin && (ho > 0 || hs > 0)) {
+          if (!campHalo[camp]) campHalo[camp] = new Set();
+          campHalo[camp].add(asin);
+        }
+      });
+      const asinAov = {};
+      Object.entries(asinStats).forEach(([a, s]) => {
+        const ord = s.po > 0 ? s.po : s.ho;
+        const sal = s.po > 0 ? s.ps : s.hs;
+        if (ord > 0 && sal > 0) asinAov[a] = sal / ord;
+      });
+      const aovVals = Object.values(asinAov).sort((a, b) => a - b);
+      const medianAov = aovVals.length ? aovVals[Math.floor(aovVals.length / 2)] : 0;
+
+      const getTargetAcos = (asin) => {
+        if (asin && cfg.asin_target_acos_overrides && asin in cfg.asin_target_acos_overrides) {
+          return Number(cfg.asin_target_acos_overrides[asin]);
+        }
+        if (!cfg.enable_dynamic_acos_by_aov || !medianAov || !(asin in asinAov)) return cfg.base_target_acos;
+        const adj = cfg.base_target_acos * (1 + 0.25 * (asinAov[asin] / medianAov - 1));
+        return roundN(clip(adj, cfg.dynamic_acos_min, cfg.dynamic_acos_max), 4);
+      };
+
+      // 2. Normalize Template
+      const tpl = tplRaw.map(r => {
+        const promOrd = parseNum(pickField(r, ["推广商品购买量", "推广归因购买量", "推广的商品购买量", "7天内推广商品购买量", "购买量（推广）"]));
+        const promSales = parseNum(pickField(r, ["推广商品销售额", "推广归因销售额", "推广的商品销售额", "7天内推广商品销售额", "销售额（推广）"]));
+        const hasHaloOrd = pickField(r, ["光环商品购买量", "光环归因购买量", "购买量（光环）", "光环购买量"]) !== undefined;
+        const hasHaloSal = pickField(r, ["光环商品销售额", "光环归因销售额", "销售额（光环）", "光环销售额"]) !== undefined;
+        const totOrdRaw = parseNum(pickField(r, ["总购买量", "购买量", "Orders", "Purchases"]));
+        const totSalRaw = parseNum(pickField(r, ["总销售额", "销售额", "Sales"]));
+        const haloOrd = hasHaloOrd ? parseNum(pickField(r, ["光环商品购买量", "光环归因购买量", "购买量（光环）", "光环购买量"])) : Math.max(0, totOrdRaw - promOrd);
+        const haloSales = hasHaloSal ? parseNum(pickField(r, ["光环商品销售额", "光环归因销售额", "销售额（光环）", "光环销售额"])) : Math.max(0, totSalRaw - promSales);
+        const spend = parseNum(pickField(r, ["总成本", "花费", "Spend", "Cost"]));
+        const totSales = promSales + haloSales;
+        return {
+          asin: cleanId(pickField(r, ["推广的商品编号", "推广商品编号", "Advertised ASIN", "ASIN"])),
+          campaign_id: cleanId(pickField(r, ["广告活动编号", "Campaign Id", "campaign_id"])),
+          campaign_name: String(pickField(r, ["广告活动名称", "Campaign Name", "campaign_name"]) || ""),
+          ad_group: String(pickField(r, ["广告组名称", "Ad Group Name", "ad_group"]) || ""),
+          match_type: String(pickField(r, ["投放匹配类型-Targeting match type", "投放匹配类型", "匹配类型", "Targeting match type", "Match Type"]) || ""),
+          search_term: String(pickField(r, ["搜索词", "客户搜索词", "Customer Search Term", "Search Term", "Targeting"]) || ""),
+          impressions: Math.round(parseNum(pickField(r, ["展示量", "Impressions"]))),
+          clicks: Math.round(parseNum(pickField(r, ["点击量", "Clicks"]))),
+          spend,
+          current_bid: parseNum(pickField(r, ["目标竞价", "竞价", "Bid", "Target Bid"])),
+          prom_orders: promOrd,
+          prom_sales: promSales,
+          halo_orders: haloOrd,
+          halo_sales: haloSales,
+          total_orders: promOrd + haloOrd,
+          total_sales: totSales,
+          prom_acos: promSales > 0 ? roundN(spend / promSales, 4) : null,
+          total_acos: totSales > 0 ? roundN(spend / totSales, 4) : null,
+        };
+      });
+
+      const termOrders = {};
+      const exactPairs = new Set();
+      tpl.forEach(r => {
+        if (!termOrders[r.search_term]) termOrders[r.search_term] = { po: 0, ho: 0, spend: 0 };
+        termOrders[r.search_term].po += r.prom_orders;
+        termOrders[r.search_term].ho += r.halo_orders;
+        termOrders[r.search_term].spend += r.spend;
+        if (isExact(r.match_type)) exactPairs.add(`${r.asin}||${r.search_term.toLowerCase()}`);
+      });
+      tpl.forEach(r => {
+        const to = termOrders[r.search_term];
+        r.halo_protect_flag = (r.halo_orders > 0) || (to.po > 0 || to.ho > 0);
+      });
+
+      // Sheet 0
+      const sheet0 = Object.entries(cfg).map(([k, v]) => ({
+        "参数名": k,
+        "当前生效值": typeof v === "object" ? JSON.stringify(v) : v
+      }));
+
+      // Sheet 1: Exact Negatives
+      const sheet1 = tpl.filter(r => {
+        if (isExact(r.match_type) || r.prom_orders !== 0) return false;
+        const sHit = r.spend >= cfg.neg_exact_min_spend;
+        const cHit = r.clicks >= cfg.neg_exact_min_clicks;
+        return cfg.neg_exact_logic === "AND" ? (sHit && cHit) : (sHit || cHit);
+      }).map(r => ({
+        "广告活动编号": r.campaign_id, "广告活动名称": r.campaign_name, "广告组名称": r.ad_group,
+        "推广的商品编号": r.asin, "投放匹配类型": r.match_type, "搜索词": r.search_term,
+        "展示量": r.impressions, "点击量": r.clicks, "总成本": roundN(r.spend, 2),
+        "光环购买量": r.halo_orders, "光环销售额": roundN(r.halo_sales, 2),
+        "halo_protect_flag": r.halo_protect_flag,
+        "建议动作": r.halo_protect_flag ? "暂缓（光环/跨组白名单保护）" : "建议精准否定"
+      })).sort((a, b) => b["总成本"] - a["总成本"]);
+
+      // Sheet 2: Phrase Negatives
+      const zByTerm = {};
+      tpl.filter(r => r.prom_orders === 0).forEach(r => {
+        if (!zByTerm[r.search_term]) zByTerm[r.search_term] = { imp: 0, clk: 0, spend: 0, groups: new Set() };
+        zByTerm[r.search_term].imp += r.impressions;
+        zByTerm[r.search_term].clk += r.clicks;
+        zByTerm[r.search_term].spend += r.spend;
+        zByTerm[r.search_term].groups.add(r.ad_group);
+      });
+      const sheet2 = Object.entries(zByTerm)
+        .filter(([, z]) => z.spend >= cfg.neg_phrase_min_spend && z.clk >= cfg.neg_phrase_min_clicks)
+        .map(([term, z]) => {
+          const full = termOrders[term];
+          const hasConv = full.po > 0 || full.ho > 0;
+          return {
+            "搜索词": term, "零单行展示量": z.imp, "零单行点击量": z.clk, "零单行总成本": roundN(z.spend, 2),
+            "涉及广告组数": z.groups.size, "全表本品订单": full.po, "全表光环订单": full.ho,
+            "全表总花费": roundN(full.spend, 2),
+            "复核结论": (cfg.neg_phrase_protect_halo_or_prom && hasConv) ? "暂缓/保护" : "建议词组否"
+          };
+        }).sort((a, b) => b["零单行总成本"] - a["零单行总成本"]);
+
+      // Sheet 3: Harvest
+      const sheet3 = [];
+      tpl.filter(r => !isExact(r.match_type)).forEach(r => {
+        const target = getTargetAcos(r.asin);
+        if (r.prom_orders >= cfg.harvest_min_prom_orders && r.prom_acos !== null && r.prom_acos <= target) {
+          const hasEx = exactPairs.has(`${r.asin}||${r.search_term.toLowerCase()}`);
+          if (cfg.harvest_require_not_existing_exact && hasEx) return;
+          const maxCpc = r.clicks > 0 ? (r.prom_sales / r.clicks * target) : 0;
+          let rawBid = maxCpc * cfg.harvest_max_cpc_ratio;
+          if (cfg.harvest_start_bid_mode === "avg_bid") rawBid = r.current_bid > 0 ? r.current_bid : (r.spend / Math.max(r.clicks, 1));
+          else if (cfg.harvest_start_bid_mode === "fixed") rawBid = cfg.harvest_fixed_bid;
+          sheet3.push({
+            "广告活动编号": r.campaign_id, "广告活动名称": r.campaign_name, "广告组名称": r.ad_group,
+            "推广的商品编号": r.asin, "原匹配类型": r.match_type, "搜索词": r.search_term,
+            "点击量": r.clicks, "总成本": roundN(r.spend, 2), "本品购买量": r.prom_orders,
+            "本品销售额": roundN(r.prom_sales, 2), "本品ACOS": r.prom_acos, "目标ACOS": target,
+            "Max_CPC_本品": roundN(maxCpc, 2), "has_existing_exact": hasEx,
+            "建议起投价": roundN(clip(rawBid, cfg.bid_floor, cfg.bid_ceiling), 2)
+          });
+        }
+      });
+      sheet3.sort((a, b) => b["本品购买量"] - a["本品购买量"]);
+
+      // Sheet 4: Bid Adjustments
+      const sheet4 = [];
+      tpl.filter(r => r.clicks > 0).forEach(r => {
+        const oldBid = r.current_bid > 0 ? r.current_bid : roundN(r.spend / r.clicks, 2);
+        if (oldBid <= 0) return;
+        const target = getTargetAcos(r.asin);
+        const maxCpc = (r.clicks > 0 && r.prom_sales > 0) ? (r.prom_sales / r.clicks * target) : 0;
+        let newBid = oldBid, reason = "";
+        if (r.prom_orders > 0 && r.prom_acos > 0) {
+          const factor = clip(Math.pow(target / r.prom_acos, cfg.damping_alpha), cfg.bid_clamp_min, cfg.bid_clamp_max);
+          newBid = roundN(clip(oldBid * factor, cfg.bid_floor, cfg.bid_ceiling), 2);
+          reason = newBid > oldBid ? `本品ACOS(${(r.prom_acos * 100).toFixed(1)}%)低于目标，阻尼上调`
+            : newBid < oldBid ? `本品ACOS(${(r.prom_acos * 100).toFixed(1)}%)高于目标，阻尼下调` : "本品ACOS接近目标，维持出价";
+        } else if (r.prom_orders === 0 && r.halo_orders > 0 && r.total_acos > 0) {
+          if (r.total_acos <= target) {
+            newBid = roundN(oldBid, 2);
+            reason = `仅光环成交且总ACOS(${(r.total_acos * 100).toFixed(1)}%)达标，保留观察`;
+          } else {
+            const factor = clip(Math.pow(target / r.total_acos, cfg.damping_alpha), cfg.bid_clamp_min, 1.0);
+            newBid = roundN(clip(oldBid * factor, cfg.bid_floor, cfg.bid_ceiling), 2);
+            reason = `仅光环成交且总ACOS超标，按总ACOS阻尼降价`;
+          }
+        } else {
+          const delta = clip(cfg.zero_order_decay_base * (r.spend / Math.max(cfg.zero_order_spend_ref, 0.01)), cfg.zero_order_decay_base, cfg.zero_order_decay_max);
+          newBid = roundN(clip(oldBid * (1 - delta), cfg.bid_floor, cfg.bid_ceiling), 2);
+          reason = `零单阶梯衰减（衰减 ${(delta * 100).toFixed(1)}%）`;
+        }
+        const haloAsins = campHalo[r.campaign_id] ? Array.from(campHalo[r.campaign_id]).sort().join(", ") : "";
+        sheet4.push({
+          "广告活动编号": r.campaign_id, "广告活动名称": r.campaign_name, "广告组名称": r.ad_group,
+          "推广的商品编号": r.asin, "投放匹配类型": r.match_type, "搜索词": r.search_term,
+          "点击量": r.clicks, "总成本": roundN(r.spend, 2), "本品购买量": r.prom_orders, "光环购买量": r.halo_orders,
+          "本品ACOS": r.prom_acos !== null ? r.prom_acos : "N/A",
+          "总ACOS": r.total_acos !== null ? r.total_acos : "N/A",
+          "目标ACOS": target, "Max_CPC_本品": roundN(maxCpc, 2),
+          "旧竞价": roundN(oldBid, 2), "新竞价": newBid,
+          "调价幅度%": oldBid > 0 ? roundN((newBid - oldBid) / oldBid * 100, 1) : 0,
+          "调整理由": reason,
+          [`光环转化ASIN(${cfg.marketplace})`]: haloAsins
+        });
+      });
+      sheet4.sort((a, b) => b["总成本"] - a["总成本"]);
+
+      // 3. Placements
+      const plcSumMap = {}, plcCampMap = {};
+      plcRaw.forEach(r => {
+        const cid = cleanId(pickField(r, ["广告活动编号", "Campaign Id", "campaign_id"]));
+        const cname = String(pickField(r, ["广告活动名称", "Campaign Name", "campaign_name"]) || "");
+        const pclass = String(pickField(r, ["广告位分类", "Placement Classification", "Placement"]) || "");
+        const imp = Math.round(parseNum(pickField(r, ["展示量", "Impressions"])));
+        const clk = Math.round(parseNum(pickField(r, ["点击量", "Clicks"])));
+        const spend = parseNum(pickField(r, ["总成本", "花费", "Spend", "Cost"]));
+        const totO = parseNum(pickField(r, ["购买量", "总购买量", "Orders", "Purchases"]));
+        const totS = parseNum(pickField(r, ["销售额", "总销售额", "Sales"]));
+        const poField = pickField(r, ["推广商品购买量", "推广购买量", "购买量（推广）"]);
+        const psField = pickField(r, ["推广商品销售额", "推广销售额", "销售额（推广）"]);
+        const po = poField !== undefined ? parseNum(poField) : totO;
+        const ps = psField !== undefined ? parseNum(psField) : totS;
+        const hoField = pickField(r, ["光环商品购买量", "光环购买量", "购买量（光环）"]);
+        const hsField = pickField(r, ["光环商品销售额", "光环销售额", "销售额（光环）"]);
+        const ho = hoField !== undefined ? parseNum(hoField) : Math.max(0, totO - po);
+        const hs = hsField !== undefined ? parseNum(hsField) : Math.max(0, totS - ps);
+
+        if (!plcSumMap[pclass]) plcSumMap[pclass] = { imp: 0, clk: 0, spend: 0, po: 0, ps: 0, ho: 0, hs: 0 };
+        const s = plcSumMap[pclass];
+        s.imp += imp; s.clk += clk; s.spend += spend; s.po += po; s.ps += ps; s.ho += ho; s.hs += hs;
+
+        const ck = `${cid}||${pclass}`;
+        if (!plcCampMap[ck]) plcCampMap[ck] = { cid, cname, pclass, imp: 0, clk: 0, spend: 0, po: 0, ps: 0, ho: 0, hs: 0 };
+        const c = plcCampMap[ck];
+        c.imp += imp; c.clk += clk; c.spend += spend; c.po += po; c.ps += ps; c.ho += ho; c.hs += hs;
+      });
+
+      const sheet5 = Object.entries(plcSumMap).map(([pclass, s]) => ({
+        "广告位分类": pclass, "展示量": s.imp, "点击量": s.clk, "总成本": roundN(s.spend, 2),
+        "推广购买量": s.po, "推广销售额": roundN(s.ps, 2), "光环购买量": s.ho, "光环销售额": roundN(s.hs, 2),
+        "总购买量": s.po + s.ho, "总销售额": roundN(s.ps + s.hs, 2),
+        "CTR": s.imp > 0 ? roundN(s.clk / s.imp, 4) : 0,
+        "CPC": s.clk > 0 ? roundN(s.spend / s.clk, 2) : 0,
+        "本品ACOS": s.ps > 0 ? roundN(s.spend / s.ps, 4) : "N/A",
+        "总ACOS": (s.ps + s.hs) > 0 ? roundN(s.spend / (s.ps + s.hs), 4) : "N/A"
+      })).sort((a, b) => b["总成本"] - a["总成本"]);
+
+      const sheet6 = Object.values(plcCampMap)
+        .filter(c => c.clk >= cfg.placement_min_clicks && c.spend >= cfg.placement_min_spend)
+        .map(c => {
+          const promAcos = c.ps > 0 ? c.spend / c.ps : null;
+          const totAcos = (c.ps + c.hs) > 0 ? c.spend / (c.ps + c.hs) : null;
+          let deltaPct = 0, reason = "";
+          if (c.po > 0 && promAcos > 0) {
+            deltaPct = roundN(clip((Math.pow(cfg.base_target_acos / promAcos, cfg.placement_beta) - 1) * 100, -25, cfg.placement_bid_plus_max * 100), 1);
+            reason = `本品有成交（本品ACOS ${(promAcos * 100).toFixed(1)}% vs 目标 ${(cfg.base_target_acos * 100).toFixed(1)}%）`;
+          } else if (c.ho > 0) {
+            deltaPct = 0; reason = "仅光环成交，暂不加 Bid+";
+          } else if (c.spend >= cfg.placement_zero_order_overspend) {
+            deltaPct = -20; reason = `零单且花费(${c.spend.toFixed(2)})超阈值，建议下调`;
+          } else {
+            deltaPct = 0; reason = "零单未超阈值，暂观望";
+          }
+          return {
+            "广告活动编号": c.cid, "广告活动名称": c.cname, "广告位分类": c.pclass,
+            "展示量": c.imp, "点击量": c.clk, "总成本": roundN(c.spend, 2),
+            "推广购买量": c.po, "光环购买量": c.ho,
+            "本品ACOS": promAcos !== null ? roundN(promAcos, 4) : "N/A",
+            "总ACOS": totAcos !== null ? roundN(totAcos, 4) : "N/A",
+            "suggested_bid_plus_delta_%": deltaPct,
+            "调价理由": reason
+          };
+        }).sort((a, b) => b["总成本"] - a["总成本"]);
+
+      const totSpend = tpl.reduce((s, r) => s + r.spend, 0);
+      const totPromSales = tpl.reduce((s, r) => s + r.prom_sales, 0);
+      const totAllSales = tpl.reduce((s, r) => s + r.total_sales, 0);
+      const summary = {
+        marketplace: cfg.marketplace, currency: cfg.currency,
+        impressions: tpl.reduce((s, r) => s + r.impressions, 0),
+        clicks: tpl.reduce((s, r) => s + r.clicks, 0),
+        spend: roundN(totSpend, 2),
+        prom_sales: roundN(totPromSales, 2),
+        total_sales: roundN(totAllSales, 2),
+        prom_orders: tpl.reduce((s, r) => s + r.prom_orders, 0),
+        halo_orders: tpl.reduce((s, r) => s + r.halo_orders, 0),
+        prom_acos: totPromSales > 0 ? roundN(totSpend / totPromSales, 4) : null,
+        total_acos: totAllSales > 0 ? roundN(totSpend / totAllSales, 4) : null
+      };
+
+      return {
+        summary,
+        sheets: {
+          "0_参数配置": sheet0, "1_精准否定": sheet1, "2_词组否定复核": sheet2,
+          "3_精准投放机会": sheet3, "4_竞价调整建议": sheet4, "5_广告位汇总": sheet5, "6_广告位BidPlus建议": sheet6
+        }
+      };
+    }
+
+    function applyConfigToUI(cfg) {
+      document.querySelectorAll("[data-cfg]").forEach(el => {
+        const k = el.dataset.cfg;
+        if (!(k in cfg)) return;
+        if (el.type === "checkbox") el.checked = Boolean(cfg[k]);
+        else el.value = cfg[k];
+      });
+      document.getElementById("asinOverridesInput").value = JSON.stringify(cfg.asin_target_acos_overrides || {});
+    }
+
+    function readConfigFromUI() {
+      const cfg = { ...DEFAULT_CONFIG };
+      document.querySelectorAll("[data-cfg]").forEach(el => {
+        const k = el.dataset.cfg;
+        if (el.type === "checkbox") cfg[k] = el.checked;
+        else if (el.type === "number") cfg[k] = parseFloat(el.value);
+        else cfg[k] = el.value.trim();
+      });
+      const raw = document.getElementById("asinOverridesInput").value.trim();
+      cfg.asin_target_acos_overrides = raw ? JSON.parse(raw) : {};
+      return cfg;
+    }
+
+    function showBanner(msg, type = "info") {
+      const el = document.getElementById("statusBanner");
+      el.classList.remove("hidden", "bg-red-50", "text-red-700", "border-red-200", "bg-emerald-50", "text-emerald-700", "border-emerald-200", "bg-amber-50", "text-amber-700", "border-amber-200");
+      el.classList.add(...(type === "error" ? ["bg-red-50", "text-red-700", "border-red-200"] : type === "success" ? ["bg-emerald-50", "text-emerald-700", "border-emerald-200"] : ["bg-amber-50", "text-amber-700", "border-amber-200"]));
+      el.textContent = msg;
+    }
+
+    function readFileAsText(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const buf = new Uint8Array(reader.result);
+          let text = new TextDecoder("utf-8").decode(buf);
+          if (text.includes("\uFFFD")) text = new TextDecoder("gb18030").decode(buf);
+          resolve(text);
+        };
+        reader.onerror = () => reject(new Error("文件读取失败"));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function executeAnalysis(forceDemo = false) {
+      if (forceDemo) document.getElementById("useDemoToggle").checked = true;
+      try {
+        const cfg = readConfigFromUI();
+        const useDemo = forceDemo || document.getElementById("useDemoToggle").checked;
+        let t1, t2, t3;
+        if (useDemo) {
+          t1 = DEMO_TEMPLATE_CSV; t2 = DEMO_PLACEMENT_CSV; t3 = DEMO_CONVERTED_CSV;
+        } else {
+          const f1 = document.getElementById("fileTemplate").files[0];
+          const f2 = document.getElementById("filePlacement").files[0];
+          const f3 = document.getElementById("fileConverted").files[0];
+          if (!f1 || !f2 || !f3) throw new Error("请先选择全部 3 份 CSV 报表，或勾选「使用示例数据」。");
+          [t1, t2, t3] = await Promise.all([readFileAsText(f1), readFileAsText(f2), readFileAsText(f3)]);
+        }
+        currentResult = runAnalyzer(t1, t2, t3, cfg);
+        renderKPIs(currentResult.summary);
+        renderTabs();
+        renderTable();
+        document.getElementById("btnExport").disabled = false;
+        showBanner(`分析完成（站点: ${currentResult.summary.marketplace} / ${currentResult.summary.currency}），可切换下方 7 个 Sheet 预览或导出 Excel。`, "success");
+      } catch (err) {
+        showBanner(err.message, "error");
+      }
+    }
+
+    function exportExcel() {
+      if (!currentResult) return;
+      if (typeof XLSX === "undefined") {
+        showBanner("Excel 导出库尚未加载完成，请确认网络连接或稍后重试。", "error");
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      SHEET_ORDER.forEach(name => {
+        const rows = currentResult.sheets[name];
+        const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "提示": "当前筛选条件下无匹配数据" }]);
+        XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+      });
+      XLSX.writeFile(wb, `Amazon_Ads_Analyzer_${currentResult.summary.marketplace}.xlsx`);
+    }
+
+    const fmtPct = (v) => (v === null || v === undefined || v === "N/A") ? "N/A" : `${(Number(v) * 100).toFixed(2)}%`;
+
+    function renderKPIs(s) {
+      document.getElementById("kpiSpend").textContent = `${s.currency} ${s.spend.toFixed(2)}`;
+      document.getElementById("kpiClicks").textContent = `点击: ${s.clicks.toLocaleString()} · 展示: ${s.impressions.toLocaleString()}`;
+      document.getElementById("kpiPromSales").textContent = `${s.currency} ${s.prom_sales.toFixed(2)}`;
+      document.getElementById("kpiPromAcos").textContent = `本品 ACOS: ${fmtPct(s.prom_acos)}`;
+      document.getElementById("kpiTotalSales").textContent = `${s.currency} ${s.total_sales.toFixed(2)}`;
+      document.getElementById("kpiTotalAcos").textContent = `总 ACOS: ${fmtPct(s.total_acos)}`;
+      document.getElementById("kpiOrders").textContent = `${s.prom_orders + s.halo_orders} 单`;
+      document.getElementById("kpiHaloSplit").textContent = `本品: ${s.prom_orders} · 光环: ${s.halo_orders}`;
+    }
+
+    function renderTabs() {
+      const box = document.getElementById("sheetTabs");
+      box.innerHTML = "";
+      SHEET_ORDER.forEach(name => {
+        const rows = currentResult?.sheets?.[name] || [];
+        const btn = document.createElement("button");
+        const active = name === activeSheet;
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${active ? "bg-slate-900 text-white shadow-sm" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"}`;
+        btn.innerHTML = `<span>${name}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${active ? "bg-amber-500 text-slate-950 font-bold" : "bg-slate-100 text-slate-500"}">${rows.length}</span>`;
+        btn.onclick = () => { activeSheet = name; renderTabs(); renderTable(); };
+        box.appendChild(btn);
+      });
+    }
+
+    function formatCell(key, val) {
+      if (val === null || val === undefined) return '<span class="text-slate-300">-</span>';
+      if (val === "N/A") return '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px] mono">N/A</span>';
+      if (key === "建议动作" || key === "复核结论") {
+        const str = String(val);
+        const cls = (str.includes("否定") || str.includes("词组否")) ? "bg-red-50 text-red-700 border-red-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
+        return `<span class="px-2 py-0.5 rounded-full border text-[11px] font-medium ${cls}">${str}</span>`;
+      }
+      if (key === "halo_protect_flag" || key === "has_existing_exact") {
+        return val ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-medium">TRUE</span>' : '<span class="text-slate-400 text-[11px]">FALSE</span>';
+      }
+      if ((key.includes("ACOS") || key === "CTR") && typeof val === "number") return `<span class="mono">${(val * 100).toFixed(2)}%</span>`;
+      if ((key === "调价幅度%" || key === "suggested_bid_plus_delta_%") && typeof val === "number") {
+        const cls = val > 0 ? "text-emerald-600" : val < 0 ? "text-red-600" : "text-slate-500";
+        return `<span class="mono font-semibold ${cls}">${val > 0 ? "+" : ""}${val}%</span>`;
+      }
+      return String(val);
+    }
+
+    function renderTable() {
+      const wrapper = document.getElementById("tableWrapper");
+      const q = document.getElementById("tableSearch").value.trim().toLowerCase();
+      const rows = (currentResult?.sheets?.[activeSheet] || []).filter(r => !q || Object.values(r).some(v => String(v ?? "").toLowerCase().includes(q)));
+      document.getElementById("rowCountBadge").textContent = `${rows.length} 行`;
+      if (!rows.length) {
+        wrapper.innerHTML = `<div class="h-full flex items-center justify-center text-slate-400 text-xs p-12">当前 Sheet 在当前阈值下无匹配记录</div>`;
+        return;
+      }
+      const cols = Object.keys(rows[0]);
+      wrapper.innerHTML = `<table class="min-w-full divide-y divide-slate-200 text-xs"><thead class="bg-slate-100 sticky top-0 z-10"><tr>${cols.map(c => `<th class="px-3 py-2.5 text-left font-semibold text-slate-700 whitespace-nowrap">${c}</th>`).join("")}</tr></thead><tbody class="divide-y divide-slate-100 bg-white">${rows.map(r => `<tr class="hover:bg-amber-50/40">${cols.map(c => `<td class="px-3 py-2 whitespace-nowrap text-slate-700">${formatCell(c, r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+
+    document.getElementById("btnDemoRun").addEventListener("click", () => executeAnalysis(true));
+    document.getElementById("btnRun").addEventListener("click", () => executeAnalysis(false));
+    document.getElementById("btnExport").addEventListener("click", exportExcel);
+    document.getElementById("tableSearch").addEventListener("input", renderTable);
+    document.getElementById("btnResetCfg").addEventListener("click", () => { applyConfigToUI(DEFAULT_CONFIG); showBanner("已恢复默认参数配置。", "info"); });
+    document.getElementById("btnDownloadCfg").addEventListener("click", () => {
+      try {
+        const blob = new Blob([JSON.stringify(readConfigFromUI(), null, 2)], { type: "application/json" });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "analyzer_config.json"; a.click();
+      } catch (e) { showBanner(e.message, "error"); }
+    });
+
+    applyConfigToUI(DEFAULT_CONFIG);
+  </script>
+</body>
+</html>
